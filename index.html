@@ -33,6 +33,7 @@
   .rule{width:36px;height:2px;background:var(--gold);margin:10px 0 14px;border:0}
   .sub{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 14px}
   form{display:flex;gap:8px;align-items:stretch}
+  .kb{flex:none;width:52px;padding:0;background:var(--card);color:var(--gold);border:1px solid var(--gold-soft);font-size:15px;letter-spacing:0}
   label.lbl{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;letter-spacing:.01em}
   input{flex:1;min-width:0;font:inherit;font-size:19px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:center;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
   input::placeholder{color:var(--muted);opacity:.7}
@@ -90,7 +91,8 @@
   </div>
   <label class="lbl" for="num" id="lbl">통일찬송가 장 번호(1~558), 제목 또는 가사 일부</label>
   <form id="f" autocomplete="off">
-    <input id="num" type="search" enterkeyhint="search" placeholder="예: 405 / 죄인 살리신 / 광명을 얻었네" autofocus>
+    <input id="num" type="search" inputmode="numeric" enterkeyhint="search" placeholder="예: 405" autofocus>
+    <button type="button" id="kb" class="kb" aria-label="키보드 전환: 한글">가</button>
     <button type="submit">찾기</button>
   </form>
 
@@ -125,6 +127,8 @@ const E=[];
 for(const k in D){const e=D[k];E.push({o:+k,ot:e.o,n:e.s==='m'?e.n:null,nt:e.s==='m'?N[e.n]:null})}
 for(const n in N){if(!R[n])E.push({o:null,ot:null,n:+n,nt:N[n]})}
 let M='f';try{if(localStorage.getItem('hymnMode')==='r')M='r'}catch(e){}
+let K='num';try{if(localStorage.getItem('hymnKb')==='text')K='text'}catch(e){}
+const kb=document.getElementById('kb');
 function hl(t,q){ // 공백 무시 일치 부분 강조
   const map=[];let flat='';for(let i=0;i<t.length;i++){if(/[가-힣A-Za-z0-9]/.test(t[i])){map.push(i);flat+=t[i]}}
   const k=flat.indexOf(q);if(k<0)return esc(t);
@@ -144,7 +148,7 @@ function setMode(m,rerender){
   M=m;try{localStorage.setItem('hymnMode',m)}catch(e){}
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
   lbl.textContent=m==='f'?'통일찬송가 장 번호(1~558), 제목 또는 가사 일부':'새찬송가 장 번호(1~645), 제목 또는 가사 일부';
-  inp.placeholder=m==='f'?'예: 405 / 죄인 살리신 / 광명을 얻었네':'예: 305 / 죄인 살리신 / 광명을 얻었네';
+  placeholder();
   if(rerender)show(inp.value);
 }
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{if(M!==b.dataset.m)setMode(b.dataset.m,true);inp.focus()}));
@@ -207,7 +211,23 @@ function detailNew(n,fromList){
 }
 document.getElementById('f').addEventListener('submit',ev=>{ev.preventDefault();show(inp.value)});
 inp.addEventListener('input',()=>show(inp.value));
+function placeholder(){
+  inp.placeholder=K==='num'?(M==='f'?'예: 405':'예: 305'):'예: 죄인 살리신 / 광명을 얻었네';
+}
+function applyKb(){ // 숫자 키패드 ⇄ 한글 키보드
+  inp.setAttribute('inputmode',K==='num'?'numeric':'text');
+  kb.textContent=K==='num'?'가':'123';
+  kb.setAttribute('aria-label',K==='num'?'키보드 전환: 한글':'키보드 전환: 숫자');
+  placeholder();
+}
+kb.addEventListener('click',()=>{
+  K=K==='num'?'text':'num';try{localStorage.setItem('hymnKb',K)}catch(e){}
+  applyKb();inp.blur();inp.focus(); // 키보드를 새 종류로 다시 띄움
+});
+applyKb();
 setMode(M,false);
+placeholder();
+try{inp.focus()}catch(e){}
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 </body>
